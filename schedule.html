@@ -5,6 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Schedule - Brian Villalta</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    #password-box {
+      max-width: 360px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.1);
+      text-align: center;
+    }
+    #password-box input {
+      width: 100%;
+      font-size: 16px;
+      padding: 8px;
+      margin-top: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      box-sizing: border-box;
+    }
+    #password-box button {
+      width: 100%;
+      font-size: 16px;
+      padding: 10px;
+      margin-top: 10px;
+      background-color: #114678;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #password-box button:hover {
+      background-color: #0e3b5c;
+    }
+    #password-error {
+      color: #b00020;
+      margin-top: 10px;
+      min-height: 1.2em;
+    }
+  </style>
 </head>
 <body>
   <header>
@@ -19,13 +59,76 @@
   </header>
   <main>
     <h2>Schedule a Tutoring Session</h2>
-    <p>Choose a 1-hour session and pick a time below. You'll get a confirmation email with all the details.</p>
 
-    <div class="calendly-inline-widget" data-url="https://calendly.com/brian_villalta-ryecountryday/30min" style="min-width:320px;height:700px;"></div>
-    <script type="text/javascript" src="https://assets.calendly.com/assets/external/widget.js" async></script>
+    <!-- Password box: shown first -->
+    <div id="password-box">
+      <p>Please enter the password to view the schedule.</p>
+      <form id="password-form">
+        <input type="password" id="password-input" placeholder="Password" autocomplete="off" required>
+        <button type="submit">Enter</button>
+      </form>
+      <div id="password-error"></div>
+    </div>
+
+    <!-- Calendly: hidden until the correct password is entered -->
+    <div id="schedule-content" hidden>
+      <p>Choose a 30-minute or 1-hour session and pick a time below. You'll get a confirmation email with all the details.</p>
+      <div id="calendly-container"></div>
+    </div>
   </main>
   <footer>
     <p>&copy; 2026 Brian Villalta</p>
   </footer>
+
+  <script>
+    // The Calendly link is locked with the password. Without the password, this is just scrambled text.
+    const LOCKED_LINK = {"salt":"OMsaHYGvnlrhtM1EMXr8Aw==","iv":"1J7Kuu8rAD+Hafks","data":"HEm5TdByFtPRgNdHkQCCpQMdD2IjUp19zlosexyNF90eAblE3/xpuph1litJzOiB4bgPyfFLIvRaQpncvaOft2+ZI+3ot/EV8uH4i1GBtUEG"};
+
+    function fromBase64(text) {
+      return Uint8Array.from(atob(text), c => c.charCodeAt(0));
+    }
+
+    async function unlockLink(password) {
+      const baseKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: fromBase64(LOCKED_LINK.salt), iterations: 600000, hash: "SHA-256" },
+        baseKey, { name: "AES-GCM", length: 256 }, false, ["decrypt"]
+      );
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromBase64(LOCKED_LINK.iv) }, key, fromBase64(LOCKED_LINK.data));
+      return new TextDecoder().decode(plain);
+    }
+
+    function showSchedule(link) {
+      document.getElementById("password-box").hidden = true;
+      document.getElementById("schedule-content").hidden = false;
+
+      const widget = document.createElement("div");
+      widget.className = "calendly-inline-widget";
+      widget.setAttribute("data-url", link);
+      widget.style.minWidth = "320px";
+      widget.style.height = "700px";
+      document.getElementById("calendly-container").appendChild(widget);
+
+      const script = document.createElement("script");
+      script.src = "https://assets.calendly.com/assets/external/widget.js";
+      script.async = true;
+      document.body.appendChild(script);
+    }
+
+    document.getElementById("password-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const input = document.getElementById("password-input");
+      const error = document.getElementById("password-error");
+      error.textContent = "Checking...";
+      try {
+        const link = await unlockLink(input.value);
+        error.textContent = "";
+        showSchedule(link);
+      } catch (e) {
+        error.textContent = "Incorrect password. Please try again.";
+        input.value = "";
+      }
+    });
+  </script>
 </body>
 </html>
