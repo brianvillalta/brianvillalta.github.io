@@ -44,6 +44,55 @@
       margin-top: 10px;
       min-height: 1.2em;
     }
+    #session-choice {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin: 30px auto;
+      max-width: 640px;
+    }
+    .choice-button {
+      flex: 1 1 240px;
+      padding: 28px 20px;
+      background: #fff;
+      border: 2px solid #114678;
+      border-radius: 8px;
+      box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+      font-family: inherit;
+      color: #114678;
+      text-align: center;
+    }
+    .choice-button:hover {
+      background: #114678;
+      color: #fff;
+    }
+    .choice-title {
+      display: block;
+      font-size: 22px;
+      font-weight: bold;
+    }
+    .choice-detail {
+      display: block;
+      font-size: 15px;
+      margin-top: 6px;
+    }
+    #back-button {
+      background: none;
+      border: none;
+      color: #114678;
+      font-family: inherit;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 0;
+      margin-bottom: 10px;
+      text-decoration: underline;
+    }
+    #calendly-container {
+      min-width: 320px;
+      height: 700px;
+    }
   </style>
 </head>
 <body>
@@ -59,7 +108,7 @@
   </header>
   <main>
     <h2>Schedule a Tutoring Session</h2>
-    <p>This page is only for existing clients. If you are a prospective new client and would like to schedule an introductory meeting or consultation, please send me a message via the <q>Contact</q> page. </p>
+
     <!-- Password box: shown first -->
     <div id="password-box">
       <p>Please enter the password to view the schedule.</p>
@@ -71,8 +120,26 @@
     </div>
 
     <!-- Calendly: hidden until the correct password is entered -->
+    <!-- Step 2: choose session type (shown after the correct password) -->
+    <div id="choice-step" hidden>
+      <p style="text-align:center;">Would you like an in-person or a virtual session?</p>
+      <div id="session-choice">
+        <button type="button" class="choice-button" data-type="inPerson">
+          <span class="choice-title">In-Person</span>
+          <span class="choice-detail">Meet face to face</span>
+        </button>
+        <button type="button" class="choice-button" data-type="virtual">
+          <span class="choice-title">Virtual</span>
+          <span class="choice-detail">Meet online by video</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: the Calendly calendar for the chosen session type -->
     <div id="schedule-content" hidden>
-      <p>Please choose a 1-hour session and pick a time below. You'll get a confirmation email with all the details.</p>
+      <button type="button" id="back-button">&larr; Choose a different session type</button>
+      <h3 id="session-heading"></h3>
+      <p>Pick a time below for your 1-hour session. You'll get a confirmation email with all the details.</p>
       <div id="calendly-container"></div>
     </div>
   </main>
@@ -81,8 +148,8 @@
   </footer>
 
   <script>
-    // The Calendly link is locked with the password. Without the password, this is just scrambled text.
-    const LOCKED_LINK = {"salt":"OMsaHYGvnlrhtM1EMXr8Aw==","iv":"1J7Kuu8rAD+Hafks","data":"HEm5TdByFtPRgNdHkQCCpQMdD2IjUp19zlosexyNF90eAblE3/xpuph1litJzOiB4bgPyfFLIvRaQpncvaOft2+ZI+3ot/EV8uH4i1GBtUEG"};
+    // Both Calendly links are locked with the password. Without the password, this is just scrambled text.
+    const LOCKED_LINK = {"salt":"zu2FTHN8ukrhZUyoCOi8Yg==","iv":"OO38V7JUxkSVYYBd","data":"1PUtIwkCiQ2dF0BSMazioVpLiG7NFECyek3L47i+yqgLB8MnoBwioG8/eVd6lLh6AukHZxxwI4qOlykDMymG2sxqh6USWS6PkpaHUp0rZpTmjAvf2jbMvntLK2YVoSBfkaqsaYqlzUau43aZAF4HyuzfL70+iPiRAg+byMUW9N24bIT+UlBkVtPIdJUmCLWUoucGZMOo8k+Gk/DJpCuIv4KTSE2bgqQRmegaPmQ="};
 
     function fromBase64(text) {
       return Uint8Array.from(atob(text), c => c.charCodeAt(0));
@@ -98,22 +165,45 @@
       return new TextDecoder().decode(plain);
     }
 
-    function showSchedule(link) {
-      document.getElementById("password-box").hidden = true;
-      document.getElementById("schedule-content").hidden = false;
+    let links = null;
+    let calendlyScript = null;
 
-      const widget = document.createElement("div");
-      widget.className = "calendly-inline-widget";
-      widget.setAttribute("data-url", link);
-      widget.style.minWidth = "320px";
-      widget.style.height = "700px";
-      document.getElementById("calendly-container").appendChild(widget);
-
-      const script = document.createElement("script");
-      script.src = "https://assets.calendly.com/assets/external/widget.js";
-      script.async = true;
-      document.body.appendChild(script);
+    function loadCalendlyScript() {
+      if (!calendlyScript) {
+        calendlyScript = new Promise(function (resolve, reject) {
+          const script = document.createElement("script");
+          script.src = "https://assets.calendly.com/assets/external/widget.js";
+          script.onload = resolve;
+          script.onerror = reject;
+          document.body.appendChild(script);
+        });
+      }
+      return calendlyScript;
     }
+
+    function showChoice() {
+      document.getElementById("password-box").hidden = true;
+      document.getElementById("schedule-content").hidden = true;
+      document.getElementById("choice-step").hidden = false;
+      document.getElementById("calendly-container").innerHTML = "";
+      loadCalendlyScript();
+    }
+
+    async function showCalendar(type) {
+      document.getElementById("choice-step").hidden = true;
+      document.getElementById("schedule-content").hidden = false;
+      document.getElementById("session-heading").textContent =
+        type === "inPerson" ? "In-Person Session" : "Virtual Session";
+      const container = document.getElementById("calendly-container");
+      container.innerHTML = "";
+      await loadCalendlyScript();
+      Calendly.initInlineWidget({ url: links[type], parentElement: container });
+    }
+
+    document.querySelectorAll(".choice-button").forEach(function (button) {
+      button.addEventListener("click", function () { showCalendar(button.dataset.type); });
+    });
+    document.getElementById("back-button").addEventListener("click", showChoice);
 
     document.getElementById("password-form").addEventListener("submit", async function (event) {
       event.preventDefault();
@@ -121,9 +211,9 @@
       const error = document.getElementById("password-error");
       error.textContent = "Checking...";
       try {
-        const link = await unlockLink(input.value);
+        links = JSON.parse(await unlockLink(input.value));
         error.textContent = "";
-        showSchedule(link);
+        showChoice();
       } catch (e) {
         error.textContent = "Incorrect password. Please try again.";
         input.value = "";
