@@ -62,6 +62,9 @@
       cursor: pointer;
       font-family: inherit;
       color: #114678;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       text-align: center;
     }
     .choice-button:hover {
@@ -72,11 +75,6 @@
       display: block;
       font-size: 22px;
       font-weight: bold;
-    }
-    .choice-detail {
-      display: block;
-      font-size: 15px;
-      margin-top: 6px;
     }
     #back-button {
       background: none;
@@ -126,11 +124,9 @@
       <div id="session-choice">
         <button type="button" class="choice-button" data-type="inPerson">
           <span class="choice-title">In-Person</span>
-          <span class="choice-detail">Meet face to face</span>
         </button>
         <button type="button" class="choice-button" data-type="virtual">
           <span class="choice-title">Virtual</span>
-          <span class="choice-detail">Meet online by video</span>
         </button>
       </div>
     </div>
@@ -149,7 +145,7 @@
 
   <script>
     // Both Calendly links are locked with the password. Without the password, this is just scrambled text.
-    const LOCKED_LINK = {"salt":"zu2FTHN8ukrhZUyoCOi8Yg==","iv":"OO38V7JUxkSVYYBd","data":"1PUtIwkCiQ2dF0BSMazioVpLiG7NFECyek3L47i+yqgLB8MnoBwioG8/eVd6lLh6AukHZxxwI4qOlykDMymG2sxqh6USWS6PkpaHUp0rZpTmjAvf2jbMvntLK2YVoSBfkaqsaYqlzUau43aZAF4HyuzfL70+iPiRAg+byMUW9N24bIT+UlBkVtPIdJUmCLWUoucGZMOo8k+Gk/DJpCuIv4KTSE2bgqQRmegaPmQ="};
+    const LOCKED_LINK = {"salt":"dhgPS8s0PMqtCV1Ajo080g==","iv":"UwPxoRSR0IP4SXD0","data":"NIWgRvX3MJ5xqSkeOVyjtc7pCBgTN/MHviO+EiYbxIoe7+WubXYCZoiKzedLI+LpqS8rEMBx636q/uv2mWA8O129ij/Y7kZvRN62g5rT/I578UXkPbGyr7WvUdYoGX4jMvwn1RrBdoDsw7e/rbq2wBMoI9BiM56AD4gGeLw7lytwmwT0YydGCeGHT2k3E3DHTw5XBLkkgDII2IKo3/lza2tAspXr9kodkAKt9vY="};
 
     function fromBase64(text) {
       return Uint8Array.from(atob(text), c => c.charCodeAt(0));
